@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useEffect } from "react";
 import { useEcho } from "@/lib/store";
 import type { Effort, TranslateModel } from "@/lib/types";
@@ -23,6 +24,7 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Settings</h2>
           <button type="button" onClick={onClose} className={PILL}>
+            <X size={16} aria-hidden />
             Close (Esc)
           </button>
         </div>

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "ECHO",
-  description: "Live Korean · English · Chinese · Japanese interpreting, side by side",
+  description: "ECHO — Translate and Talk",
 };
 
 // 저장된 테마(없으면 시스템 설정)를 그리기 전에 <html data-theme> 로 붙여 깜빡임을 막는다 — components/ThemeToggle.tsx 와 같은 키

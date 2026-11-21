@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { Moon, Sun, SunMoon, type LucideIcon } from "lucide-react";
 import { PILL } from "./langTheme";
 
 type Mode = "system" | "light" | "dark";
 const KEY = "echo:theme"; // app/layout.tsx 의 인라인 스크립트와 같은 키
 const NEXT: Record<Mode, Mode> = { system: "light", light: "dark", dark: "system" };
-const LABEL: Record<Mode, string> = { system: "◐ Auto", light: "☀ Light", dark: "☾ Dark" };
+const LABEL: Record<Mode, { icon: LucideIcon; text: string }> = {
+  system: { icon: SunMoon, text: "Auto" },
+  light: { icon: Sun, text: "Light" },
+  dark: { icon: Moon, text: "Dark" },
+};
 const dark = matchMediaSafe();
 
 function matchMediaSafe() {
@@ -55,9 +60,11 @@ export default function ThemeToggle() {
     listeners.forEach((fn) => fn());
   };
 
+  const { icon: Icon, text } = LABEL[mode];
   return (
-    <button type="button" onClick={cycle} title="Theme: auto → light → dark" className={`${PILL} w-[5.5rem]`}>
-      {LABEL[mode]}
+    <button type="button" onClick={cycle} title="Theme: auto → light → dark" className={`${PILL} w-[6.75rem]`}>
+      <Icon size={16} aria-hidden />
+      {text}
     </button>
   );
 }

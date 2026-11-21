@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { AArrowDown, AArrowUp, Settings } from "lucide-react";
 import { nextSeq, useEcho } from "@/lib/store";
 import { submitVoice } from "@/lib/pipeline";
 import { download, toMarkdown, toSrt, toText } from "@/lib/export";
 import LangColumns from "./LangColumns";
 import Composer from "./Composer";
-import Logo from "./Logo";
+import BackHome from "./BackHome";
+import TranslateLogo from "./TranslateLogo";
 import ModeToggle from "./ModeToggle";
 import ThemeToggle from "./ThemeToggle";
 import { PILL, SEGMENT, SEGMENT_OFF } from "./langTheme";
@@ -73,10 +75,7 @@ export default function EchoApp() {
   return (
     <div className="flex h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5">
-        <span className="flex items-center gap-2">
-          <Logo />
-          <span className="text-lg font-bold tracking-tight">ECHO</span>
-        </span>
+        <BackHome logo={<TranslateLogo />} name="Translate" />
 
         <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
           {latency !== null && <span className="text-muted">avg {latency.toFixed(1)}s</span>}
@@ -86,10 +85,10 @@ export default function EchoApp() {
 
           <div className={SEGMENT}>
             <button type="button" title="Smaller text" className={`px-3 py-1.5 ${SEGMENT_OFF}`} onClick={() => setSettings({ fontSize: Math.max(14, settings.fontSize - 2) })}>
-              A−
+              <AArrowDown size={16} aria-label="Smaller text" />
             </button>
             <button type="button" title="Larger text" className={`px-3 py-1.5 ${SEGMENT_OFF}`} onClick={() => setSettings({ fontSize: Math.min(40, settings.fontSize + 2) })}>
-              A+
+              <AArrowUp size={16} aria-label="Larger text" />
             </button>
           </div>
 
@@ -114,7 +113,8 @@ export default function EchoApp() {
           <ModeToggle />
           <ThemeToggle />
           <button type="button" onClick={() => setShowSettings(true)} className={PILL}>
-            ⚙ Settings
+            <Settings size={16} aria-hidden />
+            Settings
           </button>
         </div>
       </header>

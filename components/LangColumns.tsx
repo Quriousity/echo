@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, Keyboard, Mic, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useEcho } from "@/lib/store";
 import { canRetry, refine, retry } from "@/lib/pipeline";
@@ -52,9 +53,10 @@ export default function LangColumns() {
         <button
           type="button"
           onClick={() => setStick(true)}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-fg px-4 py-1.5 text-sm text-bg shadow-lg"
+          className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-fg px-4 py-1.5 text-sm text-bg shadow-lg"
         >
-          ↓ Latest
+          <ArrowDown size={16} aria-hidden />
+          Latest
         </button>
       )}
     </div>
@@ -158,9 +160,9 @@ function ColumnHeaders({ columns }: { columns: Lang[] }) {
                 type="button"
                 title={`Hide ${LANG_LABEL[l]}`}
                 onClick={() => setColumns(columns.filter((x) => x !== l))}
-                className="rounded-full px-1.5 text-sm text-faint opacity-0 transition-opacity hover:bg-hover hover:text-fg group-hover/head:opacity-100 focus-visible:opacity-100"
+                className="rounded-full p-1 text-faint opacity-0 transition-opacity hover:bg-hover hover:text-fg group-hover/head:opacity-100 focus-visible:opacity-100"
               >
-                ×
+                <X size={14} aria-hidden />
               </button>
             )}
           </span>
@@ -239,8 +241,8 @@ function RowView({ row, columns, offset }: { row: Row; columns: Lang[]; offset: 
     <div className="group relative grid gap-2 px-3 py-1" style={gridStyle(columns.length)}>
       {row.original && !sourceShown && row.status !== "transcribing" && (
         <div className="col-span-full flex items-baseline gap-2 px-1 text-[0.8em] text-muted">
-          <span className="shrink-0 text-[11px] font-medium">
-            {row.input === "voice" ? "🎤" : "⌨"} {clock(offset)}
+          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium">
+            <InputIcon input={row.input} /> {clock(offset)}
             {row.source && ` · ${row.source === "other" ? "other" : LANG_LABEL[row.source]}`}
           </span>
           <span className="whitespace-pre-wrap">{row.original}</span>
@@ -296,8 +298,8 @@ function Cell({ lang, row, offset }: { lang: Lang; row: Row; offset: number }) {
     <div style={columnMotion(lang)} className={`relative rounded-2xl px-4 pb-3 pt-2.5 ${isSource ? LANG_THEME[lang].card : PLAIN_CARD}`}>
       <div className={`mb-1 flex h-4 items-center gap-1.5 text-[11px] font-medium ${isSource ? LANG_THEME[lang].tag : ""}`}>
         {isSource && (
-          <span title={row.input === "voice" ? "Spoken original" : "Typed original"}>
-            {row.input === "voice" ? "🎤" : "⌨"} {clock(offset)}
+          <span title={row.input === "voice" ? "Spoken original" : "Typed original"} className="inline-flex items-center gap-1">
+            <InputIcon input={row.input} /> {clock(offset)}
           </span>
         )}
       </div>
@@ -309,7 +311,8 @@ function Cell({ lang, row, offset }: { lang: Lang; row: Row; offset: number }) {
 function ErrorBox({ row }: { row: Row }) {
   return (
     <div className="col-span-full flex items-center gap-3 rounded-2xl bg-danger/10 px-4 py-2 text-sm text-danger">
-      <p className="break-all">⚠ {row.error ?? "Error"}</p>
+      <TriangleAlert size={16} aria-hidden className="shrink-0" />
+      <p className="break-all">{row.error ?? "Error"}</p>
       {canRetry(row) && (
         <button
           type="button"
@@ -321,4 +324,10 @@ function ErrorBox({ row }: { row: Row }) {
       )}
     </div>
   );
+}
+
+// 원문을 어떻게 넣었는지: 말(마이크) / 입력(키보드)
+function InputIcon({ input }: { input: Row["input"] }) {
+  const Icon = input === "voice" ? Mic : Keyboard;
+  return <Icon size={12} strokeWidth={2.25} aria-hidden />;
 }

@@ -13,7 +13,7 @@ export const LANG_THEME: Record<Lang, { dot: string; chip: string; card: string;
 export const PLAIN_CARD = "bg-panel";
 
 // 자주 쓰는 버튼 모양
-export const PILL = "rounded-full border border-line px-3 py-1.5 text-sm hover:bg-hover disabled:opacity-40";
+export const PILL = "inline-flex items-center justify-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm hover:bg-hover disabled:opacity-40";
 export const SEGMENT = "flex overflow-hidden rounded-full border border-line text-sm";
 export const SEGMENT_ON = "bg-fg text-bg";
 export const SEGMENT_OFF = "text-muted hover:bg-hover hover:text-fg";

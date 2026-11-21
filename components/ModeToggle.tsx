@@ -1,5 +1,6 @@
 "use client";
 
+import { Hand, Zap } from "lucide-react";
 import { useEcho } from "@/lib/store";
 import { PILL } from "./langTheme";
 
@@ -15,9 +16,10 @@ export default function ModeToggle() {
       disabled={listening}
       onClick={() => setSettings({ mode: mode === "live" ? "chunk" : "live" })}
       title={listening ? "Stop the microphone to switch modes" : "Input: manual chunks ↔ live (auto-split on pauses)"}
-      className={`${PILL} w-[5.5rem]`}
+      className={`${PILL} w-[6.75rem]`}
     >
-      {mode === "live" ? "⚡ Live" : "✋ Manual"}
+      {mode === "live" ? <Zap size={16} aria-hidden /> : <Hand size={16} aria-hidden />}
+      {mode === "live" ? "Live" : "Manual"}
     </button>
   );
 }
