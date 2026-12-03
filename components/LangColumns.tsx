@@ -4,7 +4,8 @@ import { ArrowDown, Keyboard, Mic, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useEcho } from "@/lib/store";
 import { canRetry, refine, retry } from "@/lib/pipeline";
-import { LANGS, LANG_LABEL, type Lang, type Row } from "@/lib/types";
+import { LANGS, type Lang, type Row } from "@/lib/types";
+import { useT } from "@/lib/uiText";
 import { LANG_THEME, PLAIN_CARD } from "./langTheme";
 
 const clock = (ms: number) => {
@@ -20,6 +21,7 @@ export default function LangColumns() {
   const sessionStart = useEcho((s) => s.session.startedAt);
   const fontSize = useEcho((s) => s.settings.fontSize);
   const columns = useEcho((s) => s.settings.columns);
+  const { t } = useT();
 
   const scroller = useRef<HTMLDivElement>(null);
   const [stick, setStick] = useState(true); // 맨 아래를 보고 있으면 새 줄을 따라 내려간다
@@ -42,7 +44,7 @@ export default function LangColumns() {
       <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto pb-6" style={{ fontSize }}>
         {rows.length === 0 ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-base text-faint">
-            Type a sentence below, or press Speak (Space) — start and end one chunk at a time.
+            {t("emptyRows")}
           </div>
         ) : (
           rows.map((row) => <RowView key={row.seq} row={row} columns={columns} offset={row.startedAt - sessionStart} />)
@@ -56,7 +58,7 @@ export default function LangColumns() {
           className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-fg px-4 py-1.5 text-sm text-bg shadow-lg"
         >
           <ArrowDown size={16} aria-hidden />
-          Latest
+          {t("latest")}
         </button>
       )}
     </div>
@@ -78,6 +80,7 @@ function ColumnHeaders({ columns }: { columns: Lang[] }) {
   const [dragging, setDragging] = useState<Lang | null>(null);
   const drag = useRef<{ lang: Lang; from: number; to: number; startX: number; dx: number; step: number; root: HTMLElement } | null>(null);
   const rest = LANGS.filter((l) => !columns.includes(l));
+  const { t, langName } = useT();
 
   const setColumns = (next: Lang[]) => setSettings({ columns: next });
 
@@ -147,18 +150,18 @@ function ColumnHeaders({ columns }: { columns: Lang[] }) {
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerUp}
-              title="Drag to reorder"
+              title={t("dragReorder")}
               className={`inline-flex cursor-grab touch-none select-none items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ring-1 transition-shadow ${LANG_THEME[l].chip} ${
                 dragging === l ? "cursor-grabbing shadow-lg" : ""
               }`}
             >
               <span className={`h-2 w-2 rounded-full ${LANG_THEME[l].dot}`} />
-              {LANG_LABEL[l]}
+              {langName(l)}
             </span>
             {!dragging && (
               <button
                 type="button"
-                title={`Hide ${LANG_LABEL[l]}`}
+                title={t("hideLang", { lang: langName(l) })}
                 onClick={() => setColumns(columns.filter((x) => x !== l))}
                 className="rounded-full p-1 text-faint opacity-0 transition-opacity hover:bg-hover hover:text-fg group-hover/head:opacity-100 focus-visible:opacity-100"
               >
@@ -174,10 +177,10 @@ function ColumnHeaders({ columns }: { columns: Lang[] }) {
                   key={r}
                   type="button"
                   onClick={() => setColumns([...columns, r])}
-                  title={`Add ${LANG_LABEL[r]}`}
-                  className="rounded-full border border-dashed border-faint px-2.5 py-1 text-xs text-muted hover:border-solid hover:bg-hover hover:text-fg"
+                  title={t("addLang", { lang: langName(r) })}
+                  className={`inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-1 text-xs font-semibold transition-colors ${LANG_THEME[r].add}`}
                 >
-                  + {r.toUpperCase()}
+                  <span className={`h-1.5 w-1.5 rounded-full ${LANG_THEME[r].dot}`} aria-hidden />+ {r.toUpperCase()}
                 </button>
               ))}
             </span>
@@ -191,11 +194,12 @@ function ColumnHeaders({ columns }: { columns: Lang[] }) {
 // 처음 화면: 보여 줄 언어를 고르면 그 수만큼 나뉜다
 function PickLanguages() {
   const setSettings = useEcho((s) => s.setSettings);
+  const { t, langName } = useT();
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
       <div>
-        <p className="text-lg font-semibold">Which languages should be on screen?</p>
-        <p className="mt-1 text-sm text-muted">Each one gets its own column. Add more, remove or reorder them from the column headers.</p>
+        <p className="text-lg font-semibold">{t("pickTitle")}</p>
+        <p className="mt-1 text-sm text-muted">{t("pickHelp")}</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         {LANGS.map((l) => (
@@ -206,7 +210,7 @@ function PickLanguages() {
             className={`inline-flex items-center gap-2 rounded-full px-4 py-2 font-medium ring-1 hover:opacity-80 ${LANG_THEME[l].chip}`}
           >
             <span className={`h-2 w-2 rounded-full ${LANG_THEME[l].dot}`} />
-            {LANG_LABEL[l]}
+            {langName(l)}
           </button>
         ))}
       </div>
@@ -215,6 +219,7 @@ function PickLanguages() {
 }
 
 function RowView({ row, columns, offset }: { row: Row; columns: Lang[]; offset: number }) {
+  const { t, langName } = useT();
   if (row.status === "filler") {
     return (
       <div className="px-3 py-1">
@@ -229,7 +234,7 @@ function RowView({ row, columns, offset }: { row: Row; columns: Lang[]; offset: 
   if (row.status === "empty") {
     return (
       <div className="px-3 py-1">
-        <span className="inline-flex rounded-full bg-panel px-3 py-0.5 text-xs text-faint">{clock(offset)} · no speech recognized</span>
+        <span className="inline-flex rounded-full bg-panel px-3 py-0.5 text-xs text-faint">{clock(offset)} · {t("noSpeech")}</span>
       </div>
     );
   }
@@ -243,9 +248,10 @@ function RowView({ row, columns, offset }: { row: Row; columns: Lang[]; offset: 
         <div className="col-span-full flex items-baseline gap-2 px-1 text-[0.8em] text-muted">
           <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium">
             <InputIcon input={row.input} /> {clock(offset)}
-            {row.source && ` · ${row.source === "other" ? "other" : LANG_LABEL[row.source]}`}
+            {row.source && ` · ${row.source === "other" ? t("langOther") : langName(row.source)}`}
           </span>
           <span className="whitespace-pre-wrap">{row.original}</span>
+          {row.typed && <span className="text-faint">({row.typed})</span>}
         </div>
       )}
       {columns.map((l) => (
@@ -257,7 +263,7 @@ function RowView({ row, columns, offset }: { row: Row; columns: Lang[]; offset: 
       <div className="absolute right-5 top-2.5 flex items-center gap-2 text-[11px] text-faint">
         {(row.sttMs !== undefined || row.trMs !== undefined) && (
           <span className="hidden group-hover:inline">
-            {[row.sttMs !== undefined && `STT ${(row.sttMs / 1000).toFixed(1)}s`, row.trMs !== undefined && `translate ${(row.trMs / 1000).toFixed(1)}s`]
+            {[row.sttMs !== undefined && t("sttTime", { s: (row.sttMs / 1000).toFixed(1) }), row.trMs !== undefined && t("trTime", { s: (row.trMs / 1000).toFixed(1) })]
               .filter(Boolean)
               .join(" · ")}
             {row.model && ` · ${row.model === "gpt-6-sol" ? "Sol" : "Luna"}`}
@@ -267,13 +273,13 @@ function RowView({ row, columns, offset }: { row: Row; columns: Lang[]; offset: 
           <button
             type="button"
             onClick={() => refine(row.seq)}
-            title="Re-translate this line with Sol into the columns on screen"
+            title={t("refineTitle")}
             className="hidden rounded-full bg-bg px-2.5 py-0.5 text-muted ring-1 ring-line hover:bg-hover hover:text-fg group-hover:inline"
           >
-            Refine
+            {t("refine")}
           </button>
         )}
-        {row.refining && <span className="text-accent">Refining…</span>}
+        {row.refining && <span className="text-accent">{t("refining")}</span>}
       </div>
     </div>
   );
@@ -282,14 +288,15 @@ function RowView({ row, columns, offset }: { row: Row; columns: Lang[]; offset: 
 function Cell({ lang, row, offset }: { lang: Lang; row: Row; offset: number }) {
   const isSource = row.source === lang;
   const text = row.text[lang];
+  const { t } = useT();
 
   let body: React.ReactNode;
   if (text) {
     body = <p className="whitespace-pre-wrap leading-snug">{text}</p>;
   } else if (row.status === "transcribing") {
-    body = <p className="animate-pulse text-faint">Transcribing…</p>;
+    body = <p className="animate-pulse text-faint">{t("transcribing")}</p>;
   } else if (row.status === "translating" || row.refining) {
-    body = <p className="animate-pulse text-faint">Translating…</p>;
+    body = <p className="animate-pulse text-faint">{t("translating")}</p>;
   } else {
     body = <p className="text-faint">—</p>;
   }
@@ -298,28 +305,31 @@ function Cell({ lang, row, offset }: { lang: Lang; row: Row; offset: number }) {
     <div style={columnMotion(lang)} className={`relative rounded-2xl px-4 pb-3 pt-2.5 ${isSource ? LANG_THEME[lang].card : PLAIN_CARD}`}>
       <div className={`mb-1 flex h-4 items-center gap-1.5 text-[11px] font-medium ${isSource ? LANG_THEME[lang].tag : ""}`}>
         {isSource && (
-          <span title={row.input === "voice" ? "Spoken original" : "Typed original"} className="inline-flex items-center gap-1">
+          <span title={row.input === "voice" ? t("spokenOriginal") : t("typedOriginal")} className="inline-flex items-center gap-1">
             <InputIcon input={row.input} /> {clock(offset)}
           </span>
         )}
       </div>
       {body}
+      {/* 병음·로마자로 친 글자 (한자·가나로 바뀐 원문 아래 작게) */}
+      {isSource && row.typed && <p className="mt-1 text-[0.65em] text-faint" title={t("typedRomanized")}>{row.typed}</p>}
     </div>
   );
 }
 
 function ErrorBox({ row }: { row: Row }) {
+  const { t } = useT();
   return (
     <div className="col-span-full flex items-center gap-3 rounded-2xl bg-danger/10 px-4 py-2 text-sm text-danger">
       <TriangleAlert size={16} aria-hidden className="shrink-0" />
-      <p className="break-all">{row.error ?? "Error"}</p>
+      <p className="break-all">{row.error ?? t("error")}</p>
       {canRetry(row) && (
         <button
           type="button"
           onClick={() => retry(row.seq)}
           className="shrink-0 rounded-full px-3 py-0.5 text-xs ring-1 ring-danger/40 hover:bg-danger/10"
         >
-          Retry
+          {t("retry")}
         </button>
       )}
     </div>

@@ -13,6 +13,7 @@ import {
   type TranslateRequest,
   type TranslateResponse,
 } from "./types";
+import { isRomanizedInput } from "./romanized";
 
 // 실패 시 재시도를 위해 원문이 확정될 때까지 오디오를 들고 있는다
 const audio = new Map<number, Blob>();
@@ -68,7 +69,8 @@ export function submitText(original: string) {
     status: "translating",
     original,
     source,
-    text: source && source !== "other" ? { [source]: original } : {},
+    // 병음·로마자 입력은 한자·가나로 바뀔 때까지 원문 칸을 비워 둔다 ("번역 중…")
+    text: source && source !== "other" && !isRomanizedInput(original, langHint) ? { [source]: original } : {},
   });
   enqueue(() => translateRow(seq));
 }
@@ -174,10 +176,20 @@ async function translateRow(seq: number, model?: TranslateModel) {
     });
     if ("error" in res) throw new Error(res.error);
 
-    // 앞서 번역해 둔 다른 칸은 남기고 이번 칸만 덮는다. 원문 칸은 LLM 이 다듬지 않게 원문 그대로
+    // 앞서 번역해 둔 다른 칸은 남기고 이번 칸만 덮는다. 원문 칸은 LLM 이 다듬지 않게 원문 그대로.
+    // 병음·로마자 입력이었다면 바꾼 한자·가나가 새 원문이 되고, 친 글자는 typed 로 남긴다
+    const original = res.original ?? row.original;
     const text: Row["text"] = { ...row.text, ...res.translations };
-    if (res.source !== "other") text[res.source] = row.original;
-    updateRow(seq, { status: "done", source: res.source, text, trMs: res.ms, model: useModel, refining: false });
+    if (res.source !== "other") text[res.source] = original;
+    updateRow(seq, {
+      status: "done",
+      source: res.source,
+      text,
+      trMs: res.ms,
+      model: useModel,
+      refining: false,
+      ...(res.original ? { original, typed: row.original } : {}),
+    });
   } catch (err) {
     updateRow(seq, { status: "error", error: (err as Error).message, refining: false });
   }

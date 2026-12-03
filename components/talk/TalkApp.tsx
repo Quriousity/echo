@@ -14,6 +14,8 @@ import ChatTitle from "./ChatTitle";
 import TalkLogo from "./TalkLogo";
 import { useRecorder } from "./useRecorder";
 import VoicePicker from "./VoicePicker";
+import NoKeyNotice from "../NoKeyNotice";
+import { useT } from "@/lib/uiText";
 
 const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
@@ -34,6 +36,7 @@ export default function TalkApp() {
   const [editingTitle, setEditingTitle] = useState(false);
   const [showList, setShowList] = useState(false); // 좁은 화면에서 채팅 목록 열기
   const bottom = useRef<HTMLDivElement>(null);
+  const { t } = useT();
   const recordingFor = useRef<string | null>(null); // 녹음을 시작한 방 (도중에 방을 옮겨도 그 방으로 보낸다)
   const messages = chat?.messages ?? [];
   const busy = isBusy(chat);
@@ -82,17 +85,19 @@ export default function TalkApp() {
     setDraft("");
   };
 
-  const status = rec.recording
-    ? "Listening…"
-    : messages.some((m) => m.status === "transcribing")
-      ? "Writing down what you said…"
-      : messages.some((m) => m.status === "thinking")
-        ? "Thinking…"
-        : loadingVoiceId
-          ? "Getting the voice ready…"
-          : speakingId
-            ? "Speaking… (Space to cut in)"
-            : "Press Space or the button and talk — Korean or English.";
+  const status = t(
+    rec.recording
+      ? "talkListening"
+      : messages.some((m) => m.status === "transcribing")
+        ? "talkTranscribing"
+        : messages.some((m) => m.status === "thinking")
+          ? "talkThinking"
+          : loadingVoiceId
+            ? "talkVoiceLoading"
+            : speakingId
+              ? "talkSpeaking"
+              : "talkIdle",
+  );
 
   return (
     <div className="relative flex h-dvh">
@@ -102,7 +107,7 @@ export default function TalkApp() {
       >
         <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
           <BackHome logo={<TalkLogo />} name="Talk" />
-          <button type="button" onClick={() => setShowList(false)} title="Close" className="ml-auto rounded-full p-1 text-faint hover:bg-hover hover:text-fg md:hidden">
+          <button type="button" onClick={() => setShowList(false)} title={t("close")} className="ml-auto rounded-full p-1 text-faint hover:bg-hover hover:text-fg md:hidden">
             <X size={20} aria-hidden />
           </button>
         </div>
@@ -112,7 +117,7 @@ export default function TalkApp() {
 
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5">
-          <button type="button" onClick={() => setShowList(true)} className={`${PILL} px-2 md:hidden`} title="Chats">
+          <button type="button" onClick={() => setShowList(true)} className={`${PILL} px-2 md:hidden`} title={t("chats")}>
             <Menu size={18} aria-hidden />
           </button>
           {chat && <ChatTitle chatId={chat.id} title={chat.title} editing={editingTitle} setEditing={setEditingTitle} />}
@@ -123,35 +128,31 @@ export default function TalkApp() {
                 if (autoplay) stopSpeaking();
                 setAutoplay(!autoplay);
               }}
-              title="Read replies aloud automatically"
+              title={t("autoplayTitle")}
               className={PILL}
             >
               {autoplay ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}
-              {autoplay ? "Voice on" : "Voice off"}
+              {autoplay ? t("voiceOn") : t("voiceOff")}
             </button>
             <VoicePicker />
             <ThemeToggle />
           </div>
         </header>
 
-        {hasKey === false && (
-          <div className="mx-3 mt-3 rounded-2xl bg-danger/10 px-4 py-2 text-sm text-danger">
-            No OpenAI API key. Put <code>OPENAI_API_KEY=...</code> in <code>echo/.env.local</code> and restart the server.
-          </div>
-        )}
+        {hasKey === false && <NoKeyNotice />}
 
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto flex max-w-2xl flex-col gap-3 px-4 py-6">
             {chat && !messages.length && (
               <div className="mt-24 text-center text-muted">
-                <div className="text-lg font-semibold text-fg">{chat.title === DEFAULT_TITLE ? "How was your day?" : chat.title}</div>
-                <div className="mt-1 text-sm">Talk in Korean or English. I always answer in English.</div>
-                <div className="mt-1 text-xs text-faint">Ask “이거 영어로 뭐야?” to get a translation instead of a reply.</div>
+                <div className="text-lg font-semibold text-fg">{chat.title === DEFAULT_TITLE ? t("emptyTitle") : chat.title}</div>
+                <div className="mt-1 text-sm">{t("emptyLine1")}</div>
+                <div className="mt-1 text-xs text-faint">{t("emptyLine2")}</div>
               </div>
             )}
             {chat?.summary && (
               <div className="rounded-2xl border border-dashed border-line px-4 py-2 text-xs text-faint" title={chat.summary}>
-                Earlier messages are summarized for context.
+                {t("summarized")}
               </div>
             )}
             {chat &&
@@ -169,13 +170,13 @@ export default function TalkApp() {
                 type="button"
                 onClick={toggleMic}
                 disabled={(busy || !chat) && !rec.recording}
-                title="Start / stop talking (Space)"
+                title={t("talkMicTitle")}
                 className={`flex h-12 shrink-0 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors disabled:opacity-40 ${
                   rec.recording ? "bg-danger text-white hover:opacity-90" : "bg-fg text-bg hover:opacity-85"
                 }`}
               >
                 <span className={`h-2.5 w-2.5 rounded-full ${rec.recording ? "animate-pulse bg-white" : "bg-danger"}`} />
-                {rec.recording ? `Done · ${clock(rec.elapsed)}` : "Talk"}
+                {rec.recording ? t("talkDone", { time: clock(rec.elapsed) }) : t("talkButton")}
               </button>
               <form
                 className="flex flex-1 items-center gap-2"
@@ -187,17 +188,17 @@ export default function TalkApp() {
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="…or type here"
+                  placeholder={t("typeHere")}
                   className="h-12 min-w-0 flex-1 rounded-full border border-line bg-panel px-4 text-sm outline-none focus:border-faint"
                 />
                 <button type="submit" disabled={busy || !draft.trim()} className={`${PILL} h-12 px-4 disabled:opacity-40`}>
-                  Send
+                  {t("send")}
                 </button>
               </form>
             </div>
             <div className="flex items-center gap-2 px-1 text-xs text-muted">
               <span className="truncate">{status}</span>
-              {rec.error && <span className="ml-auto truncate text-danger" title={rec.error}>Mic: {rec.error}</span>}
+              {rec.error && <span className="ml-auto truncate text-danger" title={rec.error}>{t("mic", { error: rec.error })}</span>}
             </div>
           </div>
         </footer>
@@ -209,9 +210,10 @@ export default function TalkApp() {
 function Bubble({ chatId, msg, speaking, loadingVoice, disabled }: { chatId: string; msg: TalkMessage; speaking: boolean; loadingVoice: boolean; disabled: boolean }) {
   const mine = msg.role === "user";
   const pending = msg.status === "transcribing" || msg.status === "thinking";
+  const { t } = useT();
   return (
     <div className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
-      {msg.mode === "translate" && <span className="px-2 text-[11px] font-semibold uppercase tracking-wide text-accent">Translation</span>}
+      {msg.mode === "translate" && <span className="px-2 text-[11px] font-semibold uppercase tracking-wide text-accent">{t("translationTag")}</span>}
       <div
         className={`max-w-[85%] whitespace-pre-wrap rounded-3xl px-4 py-2.5 text-[17px] leading-relaxed ${
           mine ? "rounded-br-lg bg-fg text-bg" : msg.mode === "translate" ? "rounded-bl-lg border border-accent/40 bg-accent/10" : "rounded-bl-lg bg-panel"
@@ -226,7 +228,7 @@ function Bubble({ chatId, msg, speaking, loadingVoice, disabled }: { chatId: str
         )}
       </div>
       <div className="flex items-center gap-2 px-2 text-xs text-faint">
-        {mine && msg.input === "voice" && msg.status === "done" && <Mic size={12} strokeWidth={2.25} aria-label="Spoken" />}
+        {mine && msg.input === "voice" && msg.status === "done" && <Mic size={12} strokeWidth={2.25} aria-label={t("spoken")} />}
         {!mine && msg.status === "done" && (
           <button type="button" onClick={() => (speaking ? stopSpeaking() : speak(msg.id))} className="inline-flex items-center gap-1 hover:text-fg">
             {loadingVoice ? (
@@ -236,13 +238,13 @@ function Bubble({ chatId, msg, speaking, loadingVoice, disabled }: { chatId: str
             ) : (
               <Volume2 size={14} aria-hidden />
             )}
-            {loadingVoice ? "Loading voice…" : speaking ? "Stop" : "Play"}
+            {loadingVoice ? t("loadingVoice") : speaking ? t("stop") : t("play")}
           </button>
         )}
         {msg.error && <span className="max-w-80 truncate text-danger" title={msg.error}>{msg.error}</span>}
         {msg.status === "error" && (
           <button type="button" disabled={disabled} onClick={() => retry(chatId, msg)} className="font-semibold text-fg hover:underline disabled:opacity-40">
-            Retry
+            {t("retry")}
           </button>
         )}
       </div>

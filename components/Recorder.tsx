@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useEcho } from "@/lib/store";
 import { submitVoice } from "@/lib/pipeline";
 import { useSpaceKey } from "./useSpaceKey";
+import { useT } from "@/lib/uiText";
 
 // 브라우저마다 녹음되는 형식이 달라서 (Safari 는 mp4) 되는 것 중 첫 번째를 쓴다
 const MIME_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
@@ -21,6 +22,7 @@ export default function Recorder({ disabled }: { disabled: boolean }) {
   const [elapsed, setElapsed] = useState<number | null>(null); // null = 녹음 안 하는 중
   const [error, setError] = useState<string | null>(null);
   const setListening = useEcho((s) => s.setListening);
+  const { t } = useT();
 
   const start = useCallback(async () => {
     if (recorder.current || starting.current) return;
@@ -90,18 +92,18 @@ export default function Recorder({ disabled }: { disabled: boolean }) {
 
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {error && <span className="max-w-48 truncate text-xs text-danger" title={error}>Mic: {error}</span>}
+      {error && <span className="max-w-48 truncate text-xs text-danger" title={error}>{t("mic", { error })}</span>}
       <button
         type="button"
         onClick={toggle}
         disabled={disabled && !recording}
-        title="Start / end a voice chunk (Space)"
+        title={t("recTitle")}
         className={`flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-40 ${
           recording ? "bg-danger text-white hover:opacity-90" : "bg-fg text-bg hover:opacity-85"
         }`}
       >
         <span className={`h-2.5 w-2.5 rounded-full ${recording ? "animate-pulse bg-white" : "bg-danger"}`} />
-        {recording ? `End · ${clock(elapsed)}` : "Speak"}
+        {recording ? t("recEnd", { time: clock(elapsed) }) : t("recSpeak")}
       </button>
     </div>
   );

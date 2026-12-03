@@ -5,6 +5,7 @@ import { useEcho } from "@/lib/store";
 import { submitVoice } from "@/lib/pipeline";
 import { startLive } from "@/lib/liveVad";
 import { useSpaceKey } from "./useSpaceKey";
+import { useT } from "@/lib/uiText";
 
 const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
@@ -19,6 +20,7 @@ export default function LiveRecorder({ disabled }: { disabled: boolean }) {
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const setListening = useEcho((s) => s.setListening);
+  const { t } = useT();
 
   const start = useCallback(async () => {
     if (stopRef.current || starting.current) return;
@@ -79,18 +81,18 @@ export default function LiveRecorder({ disabled }: { disabled: boolean }) {
 
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {error && <span className="max-w-48 truncate text-xs text-danger" title={error}>Mic: {error}</span>}
+      {error && <span className="max-w-48 truncate text-xs text-danger" title={error}>{t("mic", { error })}</span>}
       <button
         type="button"
         onClick={toggle}
         disabled={disabled && !listening}
-        title="Start / stop live interpreting — splits automatically when you pause (Space)"
+        title={t("liveTitle")}
         className={`flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-40 ${
           listening ? "bg-danger text-white hover:opacity-90" : "bg-fg text-bg hover:opacity-85"
         }`}
       >
         <span className={`h-2.5 w-2.5 rounded-full ${listening ? (speaking ? "scale-125 bg-white" : "bg-white/50") : "bg-danger"} transition-transform`} />
-        {listening ? `${speaking ? "Hearing" : "Listening"} · ${clock(elapsed)}` : "Go live"}
+        {listening ? t(speaking ? "liveHearing" : "liveListening", { time: clock(elapsed) }) : t("liveGo")}
       </button>
     </div>
   );

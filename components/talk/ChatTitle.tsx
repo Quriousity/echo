@@ -3,18 +3,20 @@
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { DEFAULT_TITLE, useTalk } from "@/lib/talk/store";
+import { useT } from "@/lib/uiText";
 
 // 채팅방 이름: 누르면 바로 고칠 수 있다. 이름이 곧 그 방의 목적 (예: "번역", "주말 계획").
 export default function ChatTitle({ chatId, title, editing, setEditing }: { chatId: string; title: string; editing: boolean; setEditing: (on: boolean) => void }) {
+  const { t } = useT();
   if (!editing) {
     return (
       <button
         type="button"
         onClick={() => setEditing(true)}
-        title="Rename this chat"
+        title={t("rename")}
         className="group flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-2 text-left hover:bg-hover"
       >
-        <span className="truncate text-base font-semibold">{title}</span>
+        <span className="truncate text-base font-semibold">{title === DEFAULT_TITLE ? t("newChat") : title}</span>
         <Pencil size={16} aria-hidden className="shrink-0 text-faint group-hover:text-fg" />
       </button>
     );
@@ -25,6 +27,7 @@ export default function ChatTitle({ chatId, title, editing, setEditing }: { chat
 
 function TitleEditor({ chatId, title, done }: { chatId: string; title: string; done: () => void }) {
   const renameChat = useTalk((s) => s.renameChat);
+  const { t } = useT();
   const [value, setValue] = useState(title === DEFAULT_TITLE ? "" : title);
   const save = () => {
     renameChat(chatId, value);
@@ -48,7 +51,7 @@ function TitleEditor({ chatId, title, done }: { chatId: string; title: string; d
         onKeyDown={(e) => {
           if (e.key === "Escape") done();
         }}
-        placeholder="Name it by purpose — e.g. 번역, Weekend plans"
+        placeholder={t("titlePlaceholder")}
         className="h-9 w-full max-w-md rounded-full border border-line bg-panel px-3 text-sm outline-none focus:border-faint"
       />
     </form>

@@ -13,6 +13,8 @@ import ModeToggle from "./ModeToggle";
 import ThemeToggle from "./ThemeToggle";
 import { PILL, SEGMENT, SEGMENT_OFF } from "./langTheme";
 import SettingsPanel from "./SettingsPanel";
+import NoKeyNotice from "./NoKeyNotice";
+import { useT } from "@/lib/uiText";
 
 export default function EchoApp() {
   const hydrate = useEcho((s) => s.hydrate);
@@ -24,8 +26,11 @@ export default function EchoApp() {
   const session = useEcho((s) => s.session);
   const newSession = useEcho((s) => s.newSession);
   const [showSettings, setShowSettings] = useState(false);
+  const { t } = useT();
 
   useEffect(() => {
+    // 원문 언어는 화면에 들어올 때마다 자동 감지로 시작한다 (다른 화면에 다녀와도 이전 지정이 남지 않게)
+    useEcho.getState().setLangHint(null);
     void hydrate();
     fetch("/api/health")
       .then((r) => r.json())
@@ -78,22 +83,22 @@ export default function EchoApp() {
         <BackHome logo={<TranslateLogo />} name="Translate" />
 
         <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
-          {latency !== null && <span className="text-muted">avg {latency.toFixed(1)}s</span>}
+          {latency !== null && <span className="text-muted">{t("avg", { s: latency.toFixed(1) })}</span>}
           <span className="text-faint">
-            {lineCount} {lineCount === 1 ? "line" : "lines"}
+            {t(lineCount === 1 ? "lineOne" : "lineMany", { n: lineCount })}
           </span>
 
           <div className={SEGMENT}>
-            <button type="button" title="Smaller text" className={`px-3 py-1.5 ${SEGMENT_OFF}`} onClick={() => setSettings({ fontSize: Math.max(14, settings.fontSize - 2) })}>
-              <AArrowDown size={16} aria-label="Smaller text" />
+            <button type="button" title={t("smaller")} className={`px-3 py-1.5 ${SEGMENT_OFF}`} onClick={() => setSettings({ fontSize: Math.max(14, settings.fontSize - 2) })}>
+              <AArrowDown size={16} aria-label={t("smaller")} />
             </button>
-            <button type="button" title="Larger text" className={`px-3 py-1.5 ${SEGMENT_OFF}`} onClick={() => setSettings({ fontSize: Math.min(40, settings.fontSize + 2) })}>
-              <AArrowUp size={16} aria-label="Larger text" />
+            <button type="button" title={t("larger")} className={`px-3 py-1.5 ${SEGMENT_OFF}`} onClick={() => setSettings({ fontSize: Math.min(40, settings.fontSize + 2) })}>
+              <AArrowUp size={16} aria-label={t("larger")} />
             </button>
           </div>
 
           <div className={`${SEGMENT} items-center`}>
-            <span className="pl-3 pr-1 text-faint">Export</span>
+            <span className="pl-3 pr-1 text-faint">{t("export")}</span>
             {(["md", "txt", "srt"] as const).map((k) => (
               <button key={k} type="button" disabled={!rows.length} onClick={() => exportAs(k)} className={`px-2.5 py-1.5 disabled:opacity-40 ${SEGMENT_OFF}`}>
                 {k}
@@ -104,26 +109,22 @@ export default function EchoApp() {
           <button
             type="button"
             onClick={() => {
-              if (rows.length && confirm("Start a new session? The current one stays saved in this browser.")) newSession();
+              if (rows.length && confirm(t("newSessionConfirm"))) newSession();
             }}
             className={PILL}
           >
-            New session
+            {t("newSession")}
           </button>
           <ModeToggle />
           <ThemeToggle />
           <button type="button" onClick={() => setShowSettings(true)} className={PILL}>
             <Settings size={16} aria-hidden />
-            Settings
+            {t("settings")}
           </button>
         </div>
       </header>
 
-      {hasKey === false && (
-        <div className="mx-3 mt-3 rounded-2xl bg-danger/10 px-4 py-2 text-sm text-danger">
-          No OpenAI API key. Put <code>OPENAI_API_KEY=...</code> in <code>echo/.env.local</code> and restart the server.
-        </div>
-      )}
+      {hasKey === false && <NoKeyNotice />}
 
       <LangColumns />
       <Composer />

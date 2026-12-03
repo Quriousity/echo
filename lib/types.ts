@@ -20,6 +20,7 @@ export type Row = {
   status: RowStatus;
   source?: Source; // 원문 언어
   original?: string; // 원문 (전사 결과 또는 입력한 문장)
+  typed?: string; // 병음·로마자로 입력해 한자·가나로 바꾼 경우, 사용자가 실제로 친 글자
   text: Partial<Record<Lang, string>>; // 칸별 표시 텍스트 (원문 칸 = original)
   model?: TranslateModel; // 번역에 쓴 모델
   refining?: boolean; // 정밀 번역 중
@@ -57,5 +58,6 @@ export type TranslateRequest = {
 };
 
 export type TranslateResponse =
-  | { source: Source; translations: Partial<Record<Lang, string>>; ms: number }
+  // original: 병음·로마자 입력을 한자·가나로 바꾼 원문 (그렇게 입력했을 때만)
+  | { source: Source; translations: Partial<Record<Lang, string>>; original?: string; ms: number }
   | { error: string };

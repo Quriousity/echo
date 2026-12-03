@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { PILL } from "../langTheme";
+import { useT } from "@/lib/uiText";
 
 // 되돌릴 수 없는 동작 전에 한 번 더 묻는 창. Esc · 바깥 누르기 = 취소, Enter = 확인
 export default function ConfirmDialog({
@@ -18,6 +19,7 @@ export default function ConfirmDialog({
   onCancel: () => void;
 }) {
   const confirmButton = useRef<HTMLButtonElement>(null);
+  const { t } = useT();
   const cancel = useRef(onCancel);
   useEffect(() => {
     cancel.current = onCancel;
@@ -58,7 +60,7 @@ export default function ConfirmDialog({
         <div className="mt-2 text-sm text-muted">{message}</div>
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" onClick={onCancel} className={PILL}>
-            Cancel
+            {t("cancel")}
           </button>
           <button
             ref={confirmButton}

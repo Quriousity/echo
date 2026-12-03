@@ -6,6 +6,7 @@ import { useTalk } from "@/lib/talk/store";
 import { previewVoice, stopSpeaking } from "@/lib/talk/flow";
 import { VOICE_PRESETS, VOICE_SAMPLE, VOICES, type TalkVoice } from "@/lib/talk/types";
 import { PILL } from "../langTheme";
+import { useT } from "@/lib/uiText";
 
 const label = (v: TalkVoice) => VOICE_PRESETS[v].label;
 
@@ -18,6 +19,7 @@ export default function VoicePicker() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const { t } = useT();
 
   // 바깥을 누르면 닫는다
   useEffect(() => {
@@ -31,14 +33,14 @@ export default function VoicePicker() {
 
   return (
     <div ref={box} className="relative">
-      <button type="button" onClick={() => setOpen(!open)} title="Choose the reply voice" className={PILL}>
+      <button type="button" onClick={() => setOpen(!open)} title={t("voiceTitle")} className={PILL}>
         <AudioLines size={16} aria-hidden />
         {label(voice)}
       </button>
       {open && (
         <div className="absolute right-0 top-full z-20 mt-2 w-72 rounded-2xl border border-line bg-bg p-2 shadow-lg">
           <div className="px-2 pb-2 pt-1 text-xs text-muted">
-            OpenAI <code>gpt-4o-mini-tts</code> · sample: “{VOICE_SAMPLE}”
+            OpenAI <code>gpt-4o-mini-tts</code> · {t("voiceSample")}: “{VOICE_SAMPLE}”
           </div>
           {VOICES.map((v) => {
             const key = `sample:${v}`;
@@ -48,7 +50,7 @@ export default function VoicePicker() {
               <div key={v} className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${v === voice ? "bg-panel" : "hover:bg-hover"}`}>
                 <button
                   type="button"
-                  title={playing ? "Stop" : `Play a sample of ${label(v)}`}
+                  title={playing ? t("stop") : t("playSample", { voice: label(v) })}
                   onClick={() => {
                     setError(null);
                     if (playing) stopSpeaking();
@@ -66,7 +68,7 @@ export default function VoicePicker() {
                 </button>
                 <button type="button" onClick={() => setVoice(v)} className="flex flex-1 items-center justify-between text-left text-sm">
                   <span className={v === voice ? "font-semibold" : ""}>{label(v)}</span>
-                  {v === voice && <span className="text-xs text-accent">In use</span>}
+                  {v === voice && <span className="text-xs text-accent">{t("inUse")}</span>}
                 </button>
               </div>
             );
