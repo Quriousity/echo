@@ -9,3 +9,8 @@ export function isRomanizedInput(text: string, hint: Lang | null): boolean {
   if (!hint || !ROMANIZABLE.includes(hint)) return false;
   return /\p{Script=Latin}/u.test(text) && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text);
 }
+
+/** 입력 중 변환 후보를 띄울지: ZH/JA 로 지정했고 아직 로마자가 남아 있으면 (앞부분은 이미 한자·가나여도 된다) */
+export function needsConversion(text: string, hint: Lang | null): hint is "zh" | "ja" {
+  return (hint === "zh" || hint === "ja") && /\p{Script=Latin}{2,}/u.test(text);
+}

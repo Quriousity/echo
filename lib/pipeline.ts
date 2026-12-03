@@ -55,24 +55,43 @@ export function submitVoice(blob: Blob, durationMs: number) {
   enqueue(() => transcribeRow(seq));
 }
 
-// 입력창에 친 문장 한 묶음 → 바로 번역
-export function submitText(original: string) {
+// 말하기로 입력창을 채운 경우의 기록 (보낼 때 "말한 줄"로 남긴다)
+export type Spoken = { startedAt: number; durationMs: number; sttMs: number };
+
+// 입력창의 글 한 묶음 → 번역. 말하기로 채운 글이면 spoken 을 넘긴다 (받아쓴 뒤 고쳤어도 말한 줄로 본다)
+export function submitText(original: string, spoken?: Spoken) {
   const seq = nextSeq();
   const langHint = useEcho.getState().langHint;
   const source = guessLang(original, [], langHint);
+  const romanized = !spoken && isRomanizedInput(original, langHint);
   useEcho.getState().addRow({
     seq,
-    input: "text",
-    startedAt: Date.now(),
-    durationMs: 0,
+    input: spoken ? "voice" : "text",
+    startedAt: spoken?.startedAt ?? Date.now(),
+    durationMs: spoken?.durationMs ?? 0,
+    sttMs: spoken?.sttMs,
     langHint,
     status: "translating",
     original,
     source,
     // 병음·로마자 입력은 한자·가나로 바뀔 때까지 원문 칸을 비워 둔다 ("번역 중…")
-    text: source && source !== "other" && !isRomanizedInput(original, langHint) ? { [source]: original } : {},
+    text: source && source !== "other" && !romanized ? { [source]: original } : {},
   });
   enqueue(() => translateRow(seq));
+}
+
+// 말하기: 녹음 시작~끝 한 묶음을 받아쓰기만 한다. 번역은 입력창에서 Enter 로 보낼 때
+export async function transcribeOnly(blob: Blob): Promise<{ text: string; ms: number }> {
+  const { settings, langHint } = useEcho.getState();
+  const form = new FormData();
+  form.append("file", blob, `segment.${extension(blob.type)}`);
+  if (langHint) form.append("langHint", langHint);
+  const prev = previousOriginal(Number.MAX_SAFE_INTEGER, langHint);
+  if (prev) form.append("prompt", prev);
+  form.append("keywords", JSON.stringify(glossaryKeywords(parseGlossary(settings.glossary))));
+  const res = await postJson<TranscribeResponse>("/api/transcribe", { method: "POST", body: form });
+  if ("error" in res) throw new Error(res.error);
+  return { text: res.text.trim(), ms: res.ms };
 }
 
 export function canRetry(row: Row): boolean {

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEcho } from "@/lib/store";
-import { submitVoice } from "@/lib/pipeline";
 import { useSpaceKey } from "./useSpaceKey";
 import { useT } from "@/lib/uiText";
 
@@ -15,8 +14,13 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-// 누르면 녹음 시작, 다시 누르면 끝 → 그 사이가 한 묶음으로 전사·번역된다. 단축키: 스페이스바 (입력창 밖에서)
-export default function Recorder({ disabled }: { disabled: boolean }) {
+// 누르면 녹음 시작, 다시 누르면 끝 → 그 사이 오디오를 onAudio 로 넘긴다 (입력창이 받아써서 채운다).
+// 단축키: 스페이스바 (입력창 밖, 또는 비어 있는 입력창에서)
+export default function Recorder({ disabled, onAudio }: { disabled: boolean; onAudio: (blob: Blob, durationMs: number, startedAt: number) => void }) {
+  const onAudioRef = useRef(onAudio);
+  useEffect(() => {
+    onAudioRef.current = onAudio;
+  });
   const recorder = useRef<MediaRecorder | null>(null);
   const starting = useRef(false);
   const [elapsed, setElapsed] = useState<number | null>(null); // null = 녹음 안 하는 중
@@ -42,7 +46,7 @@ export default function Recorder({ disabled }: { disabled: boolean }) {
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop()); // 마이크 표시등 끄기
         const durationMs = Date.now() - begin;
-        if (durationMs >= MIN_MS && chunks.length) submitVoice(new Blob(chunks, { type: rec.mimeType }), durationMs);
+        if (durationMs >= MIN_MS && chunks.length) onAudioRef.current(new Blob(chunks, { type: rec.mimeType }), durationMs, begin);
       };
       rec.start();
       recorder.current = rec;
@@ -85,7 +89,7 @@ export default function Recorder({ disabled }: { disabled: boolean }) {
     return () => void lock?.release();
   }, [recording]);
 
-  // 스페이스바 = 녹음 시작/끝 (입력창에 쓰는 중이면 무시)
+  // 스페이스바 = 녹음 시작/끝 (글을 쓰는 중인 입력창에서는 무시)
   useSpaceKey(() => {
     if (!disabled || recorder.current) toggle();
   });

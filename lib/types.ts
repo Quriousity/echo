@@ -61,3 +61,8 @@ export type TranslateResponse =
   // original: 병음·로마자 입력을 한자·가나로 바꾼 원문 (그렇게 입력했을 때만)
   | { source: Source; translations: Partial<Record<Lang, string>>; original?: string; ms: number }
   | { error: string };
+
+// 입력 중 병음·로마자 → 한자·가나 변환 후보 (보내기 전에 골라 넣는다)
+// text = 드래그한 부분, draft = 입력창 전체 (앞뒤 문맥)
+export type RomanizeRequest = { text: string; draft: string; lang: "zh" | "ja"; context: string[]; model: TranslateModel };
+export type RomanizeResponse = { candidates: string[]; ms: number } | { error: string };
